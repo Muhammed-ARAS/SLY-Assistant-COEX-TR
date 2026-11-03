@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SLY Assistant (COEX Türkçe Sürüm)
 // @namespace    http://tampermonkey.net/
-// @version      0.7.35.1
+// @version      0.7.35.2
 // @description  Star Atlas SLY Assistant - Türkçe Dil Desteği, Güncel Gateway RPC ve COEX Hız Optimizasyonları
 // @author       SLY w/ Contributions by niofox, SkyLove512, anthonyra, [AEP] Valkynen, Risingson, Swift42 | COEX Guild (Türkçe & Gateway)
 // @match        https://*.based.staratlas.com/
@@ -9212,42 +9212,35 @@ async function sendAndConfirmTx(txSerialized, lastValidBlockHeight, txHash, flee
 		['assistErrorBtn', '⚠️ Hata Kaydı'],
 		['assistSettingsBtn', '⚙️ Ayarlar'],
 	];
-	let toolbarDone = false;
-	let titleDone = false;
-
 	function arrangeToolbar() {
-		if (!toolbarDone) {
-			const first = document.getElementById('assistStatusBtn');
-			const dropdown = first && first.parentElement;
-			if (dropdown && dropdown.classList.contains('dropdown')) {
-				for (const [id, label] of DROPDOWN_ORDER) {
-					const btn = document.getElementById(id);
-					if (!btn) continue;
-					dropdown.appendChild(btn); // taşıma: olay dinleyicileri korunur
-					const span = btn.querySelector('span');
-					if (span) span.textContent = label;
-				}
-				// Türkçe metinler daha uzun; menüyü "Araçlar" butonunun hemen altına hizala.
-				const toolsBtn = dropdown.previousElementSibling;
-				if (toolsBtn && toolsBtn.tagName === 'BUTTON') {
-					toolsBtn.addEventListener('click', function () {
-						dropdown.style.marginLeft = '0';
-						dropdown.style.marginTop = '0';
-						dropdown.style.left = toolsBtn.offsetLeft + 'px';
-						dropdown.style.top = (toolsBtn.offsetTop + toolsBtn.offsetHeight + 2) + 'px';
-					}, true);
-				}
-				toolbarDone = true;
+		const first = document.getElementById('assistStatusBtn');
+		const dropdown = first && first.parentElement;
+		if (dropdown && dropdown.classList.contains('dropdown') && dropdown.dataset.coexToolbar !== '1') {
+			for (const [id, label] of DROPDOWN_ORDER) {
+				const btn = document.getElementById(id);
+				if (!btn) continue;
+				dropdown.appendChild(btn); // taşıma: olay dinleyicileri korunur
+				const span = btn.querySelector('span');
+				if (span) span.textContent = label;
 			}
+			// Türkçe metinler daha uzun; menüyü "Araçlar" butonunun hemen altına hizala.
+			const toolsBtn = dropdown.previousElementSibling;
+			if (toolsBtn && toolsBtn.tagName === 'BUTTON') {
+				toolsBtn.addEventListener('click', function () {
+					dropdown.style.marginLeft = '0';
+					dropdown.style.marginTop = '0';
+					dropdown.style.left = toolsBtn.offsetLeft + 'px';
+					dropdown.style.top = (toolsBtn.offsetTop + toolsBtn.offsetHeight + 2) + 'px';
+				}, true);
+			}
+			dropdown.dataset.coexToolbar = '1';
 		}
-		if (!titleDone) {
-			const autoBtn = document.getElementById('autoScanBtn');
-			const title = autoBtn && autoBtn.previousElementSibling;
-			if (title && title.tagName === 'SPAN' && title.textContent.trim() === 'SLYA') {
-				title.textContent = 'COEX';
-				title.style.cssText += ';color:#ffbe4d;font-weight:900;font-size:16px;letter-spacing:1.5px;align-self:center;margin-right:4px;';
-				titleDone = true;
-			}
+		const autoBtn = document.getElementById('autoScanBtn');
+		const title = autoBtn && autoBtn.previousElementSibling;
+		if (title && title.tagName === 'SPAN' && title.dataset.coexTitle !== '1' && title.textContent.trim() === 'SLYA') {
+			title.textContent = 'COEX';
+			title.style.cssText += ';color:#ffbe4d;font-weight:900;font-size:16px;letter-spacing:1.5px;align-self:center;margin-right:4px;';
+			title.dataset.coexTitle = '1';
 		}
 	}
 
@@ -9258,6 +9251,21 @@ async function sendAndConfirmTx(txSerialized, lastValidBlockHeight, txHash, flee
 	const style = document.createElement('style');
 	style.id = 'coexTrStyle';
 	style.textContent =
+		':root{--coex-gold:#ffbe4d;--coex-gold-soft:rgba(255,190,77,0.35);--coex-gold-wash:rgba(255,190,77,0.14);--coex-panel:#1b1c22;}' +
+		'body .assist-btn{border:1px solid var(--coex-gold-soft);border-radius:4px;padding:4px 12px;cursor:pointer;transition:background-color .15s,border-color .15s,box-shadow .15s;}' +
+		'body .assist-btn:hover{border-color:var(--coex-gold);background-color:var(--coex-gold-wash);box-shadow:0 2px 6px rgba(0,0,0,0.3);}' +
+		'#assistContainer,#assistContainerIso{align-items:center;gap:6px;padding:4px 10px;background:rgba(0,0,0,0.5);border:1px solid rgba(255,190,77,0.28);border-radius:8px;box-shadow:0 2px 8px rgba(0,0,0,0.35);width:fit-content;box-sizing:border-box;height:40px;}' +
+		'#assistContainerIso{margin:6px 0 0 6px;}' +
+		'#assistContainer>.assist-btn,#assistContainerIso>.assist-btn{margin:0 !important;}' +
+		'#assistContainer>span:first-child,#assistContainerIso>span:first-child{padding-right:8px;margin-right:0 !important;border-right:1px solid rgba(255,190,77,0.28);line-height:1.6;}' +
+		'body .dropdown{border:1px solid var(--coex-gold-soft);border-radius:6px;overflow:hidden;box-shadow:0 10px 28px rgba(0,0,0,0.65);min-width:170px !important;}' +
+		'body .dropdown .assist-btn-alt{border:none;border-radius:0;padding:8px 14px;}' +
+		'body .dropdown .assist-btn-alt+.assist-btn-alt{border-top:1px solid rgba(255,190,77,0.12);}' +
+		'#assistStatus,#assistStats,#assistStarbaseStatus,#assistCheck{border:1px solid var(--coex-gold-soft);border-radius:6px;box-shadow:0 8px 24px rgba(0,0,0,0.55);}' +
+		'#assistStatus .assist-modal-header,#assistStats .assist-modal-header,#assistStarbaseStatus .assist-modal-header{border-radius:5px 5px 0 0;}' +
+		'.assist-modal-content{border-color:var(--coex-gold-soft) !important;border-radius:6px;}' +
+		'#assistStatus .assist-fleet-row:hover td{background-color:rgba(255,190,77,0.07);}' +
+		'#assistStatus .assist-fleet-row td:last-child{cursor:pointer;}' +
 		'#autoScanBtn span[data-coex-label]{font-size:0 !important;}' +
 		'#autoScanBtn span[data-coex-label]::after{content:attr(data-coex-label);font-size:14px;}' +
 		// Yapılandırma > Taşıma: bot kutuları 50-60 px sabit veriyor -> miktar 8 hane, Crew 7 hane sığar
@@ -9387,3 +9395,230 @@ async function sendAndConfirmTx(txSerialized, lastValidBlockHeight, txHash, flee
 	else document.addEventListener('DOMContentLoaded', start);
 })();
 
+// ============================================================================
+// COEX PENCERE KATMANI (Sürükle, Boyutlandır, Konum Hatırla)
+// ============================================================================
+/*
+ * COEX SLYA - Pencere katmani (Sakaleyn | COEX Guild)
+ * Ic pencereler surukle-tasi + boyutlandir + hatirla. Bot dosyasina (SLY_Assistant.user.js) DOKUNMAZ:
+ * yalniz stil (konum/boyut) degistirir, botun okudugu metin/deger/olaylara karismaz -> "Guncelle" sonrasi da calisir.
+ *
+ *  - Paneller (Durum, Istatistik, Ikmal Ussu, Gozetleme): bot basliktan zaten surukluyor (makeDraggable, top/left).
+ *    Bu katman: konumu kaydeder, sag alt koseye kendi tutamacini ekler (CSS resize degil: botun ipucunu kesmesin),
+ *    acilista geri yukler.
+ *  - Pencereler (Yapilandirma, Ayarlar, Ice Aktar, Hata Kaydi, Profil): bot sabit ortalar. Bu katman: basliktan
+ *    surukleme (CSS translate; botun acilis animasyonuyla carpismaz) + boyutlandirma + hatirlama.
+ *  - Baslikta cift tik: o pencere varsayilan konum/boyuta doner.
+ *  - Pencere ekran disina kacamaz: baslik her zaman gorunur alanda kalir (yakinlastirma/pencere boyutu degisince de).
+ */
+(function () {
+	'use strict';
+	const PANELLER = ['assistStatus', 'assistStats', 'assistStarbaseStatus', 'assistCheck'];
+	const PENCERELER = ['assistModal', 'settingsModal', 'importModal', 'errorModal', 'profileModal', 'coexUcretModal'];
+	const ANAHTAR = 'coex_pencere_v2'; // v2: pencere konumu sola hizali katmana gore (v1 ortaya gore idi)
+	const KENAR = 80; // basligin gorunur kalmasi gereken en az piksel (tutulabilsin)
+	const ETKILESIMLI = 'button, input, select, textarea, a, label, option, [onclick], .assist-modal-close';
+
+	function oku() {
+		try { const v = JSON.parse(localStorage.getItem(ANAHTAR) || '{}'); return (v && typeof v === 'object' && !Array.isArray(v)) ? v : {}; }
+		catch (e) { return {}; }
+	}
+	function yaz(id, kayit) {
+		try {
+			const v = oku();
+			if (kayit) v[id] = Object.assign(v[id] || {}, kayit); else delete v[id];
+			localStorage.setItem(ANAHTAR, JSON.stringify(v));
+		} catch (e) { /* depolama kapali: oturum icinde yine calisir, yalniz hatirlanmaz */ }
+	}
+	const sayi = (x) => (typeof x === 'number' && isFinite(x)) ? x : null;
+
+	const stil = document.createElement('style');
+	stil.textContent = [
+		// Paneller: CSS resize KULLANILMAZ (overflow ister -> botun "Bilgi" ipucunu keser). Kendi kose tutamacimiz var;
+		// kaydirma yalniz kullanici boyut verince (.coex-boyutlu) ic bolumde acilir.
+		'.coex-tutamac { position: absolute; right: 0; bottom: 0; width: 16px; height: 16px; cursor: nwse-resize; z-index: 6;'
+			+ ' background: linear-gradient(135deg, transparent 50%, rgba(255,190,77,.9) 50%, rgba(255,190,77,.9) 60%, transparent 60%, transparent 72%, rgba(255,190,77,.9) 72%, rgba(255,190,77,.9) 82%, transparent 82%); }',
+		'.coex-boyutlu > div:first-child { height: 100%; overflow: auto; box-sizing: border-box; }',
+		// Botun 'Bilgi' ipucu kutusu gizliyken de yer kaplar (visibility:hidden) -> boyutlu panelde sahte yatay kaydirma
+		// cubugu aciyor ve acilinca kesiliyordu. fixed konum kutuyu ic kaydirma alaninin disina alir; left/top verilmedigi
+		// icin yine 'Bilgi' yazisinin hemen yaninda cizilir.
+		'.coex-boyutlu .tooltip .tooltiptext { position: fixed; }',
+		PENCERELER.map(i => '#' + i + ' > .assist-modal-content').join(', ') + ' { resize: both; min-height: 120px; }',
+		PENCERELER.map(i => '#' + i).join(', ') + ' { overflow-x: hidden; }', // saga tasinan pencere yatay kaydirma cubugu acmasin
+		PANELLER.concat(PENCERELER).map(i => '#' + i + ' .assist-modal-header').join(', ') + ' { cursor: move; user-select: none; }',
+		'::-webkit-resizer { background: linear-gradient(135deg, transparent 55%, rgba(255,190,77,.85) 55%, rgba(255,190,77,.85) 65%, transparent 65%, transparent 75%, rgba(255,190,77,.85) 75%); }',
+	].join('\n');
+	(document.head || document.documentElement).appendChild(stil);
+
+	// Basligi gorunur alanda tut: hedef dikdortgenin baslik seridi ekran icinde kalsin.
+	function sinirla(x, y, r) {
+		const gw = window.innerWidth, gh = window.innerHeight;
+		// Sinirlar iceri yuvarlanir (ceil/floor): kesirli konumda bile 1 px tasma olmaz
+		const nx = Math.min(Math.max(x, Math.ceil(KENAR - r.width - r.left + x)), Math.floor(gw - KENAR - r.left + x));
+		const ny = Math.min(Math.max(y, Math.ceil(-r.top + y)), Math.floor(gh - KENAR - r.top + y));
+		return [Math.round(nx), Math.round(ny)];
+	}
+
+	// ---- Pencereler (modal icerigi): translate ile tasi
+	// Bot pencereyi ortulu katmanda text-align:center ile ortalar; ortali kutuda kose tutamaci farenin YARI hizinda
+	// gider (iki yana buyur). Bu yuzden katman sola hizalanir ve ortalamayi biz yapariz (kayit yoksa acilista).
+	function pencereKur(id) {
+		const dis = document.getElementById(id);
+		const ic = dis && dis.querySelector(':scope > .assist-modal-content');
+		const baslik = ic && ic.querySelector('.assist-modal-header');
+		if (!baslik || ic.dataset.coexPencere) return;
+		ic.dataset.coexPencere = '1';
+		dis.style.textAlign = 'left';
+		const k = oku()[id] || {};
+		let kayitli = sayi(k.x) !== null && sayi(k.y) !== null;
+		let x = kayitli ? k.x : 0, y = kayitli ? k.y : 0;
+		const uygula = () => { ic.style.translate = (x || y) ? (x + 'px ' + y + 'px') : ''; };
+		uygula();
+		if (sayi(k.w) && sayi(k.h)) { ic.style.width = k.w + 'px'; ic.style.height = k.h + 'px'; }
+		// Gorunur oldugunda: kayit yoksa ortala; her durumda basligi ekranda tut (buyuk ekranda kaydedilip kucukte acilsa da)
+		// Konum duzen degerlerinden hesaplanir (getBoundingClientRect degil): acilis animasyonu suruyorsa da dogru olcer
+		const geo = (gx, gy) => {
+			const d = dis.getBoundingClientRect(), cs = getComputedStyle(dis);
+			return { left: d.left + parseFloat(cs.paddingLeft) + gx, top: d.top + parseFloat(cs.paddingTop) - dis.scrollTop + gy, width: ic.offsetWidth };
+		};
+		let acik = false;
+		ic._coexSinirla = (zorla) => {
+			if (!ic.offsetParent) { acik = false; return; } // kapali pencere: olculmez
+			const yeniAcildi = !acik; acik = true;
+			// Kayit yoksa YALNIZ acilista ortala (surekli ortalamak, boyutlandirmada iki yana buyutur = yari hiz)
+			if (!kayitli) { if (yeniAcildi || zorla) { x = Math.max(0, Math.round((dis.clientWidth - ic.offsetWidth) / 2)); y = 0; uygula(); } return; }
+			const [nx, ny] = sinirla(x, y, geo(x, y));
+			if (nx !== x || ny !== y) { x = nx; y = ny; uygula(); if (kayitli) yaz(id, { x, y }); }
+		};
+		// Bot pencereyi style.display ile acar: acildigi an (cizimden once) yerlestir
+		new MutationObserver(() => ic._coexSinirla()).observe(dis, { attributes: true, attributeFilter: ['style', 'class'] });
+		ic._coexSinirla();
+		baslik.addEventListener('mousedown', (e) => {
+			if (e.button !== 0 || e.target.closest(ETKILESIMLI)) return;
+			e.preventDefault();
+			let sx = e.clientX, sy = e.clientY;
+			const tasi = (m) => {
+				const hx = x + m.clientX - sx, hy = y + m.clientY - sy;
+				[x, y] = sinirla(hx, hy, geo(hx, hy));
+				sx = m.clientX; sy = m.clientY; uygula();
+			};
+			const birak = () => {
+				window.removeEventListener('mousemove', tasi);
+				window.removeEventListener('mouseup', birak);
+				kayitli = true;
+				yaz(id, { x, y });
+			};
+			window.addEventListener('mousemove', tasi);
+			window.addEventListener('mouseup', birak);
+		});
+		baslik.addEventListener('dblclick', (e) => {
+			if (e.target.closest(ETKILESIMLI)) return;
+			kayitli = false; ic.style.width = ''; ic.style.height = ''; yaz(id, null);
+			ic._coexSinirla(true);
+		});
+		boyutIzle(ic, id);
+	}
+
+	// ---- Paneller: bot top/left ile surukluyor; biz kaydeder + geri yukleriz
+	function panelKur(id) {
+		const p = document.getElementById(id);
+		const baslik = p && p.querySelector('.assist-modal-header');
+		if (!baslik || p.dataset.coexPencere) return;
+		p.dataset.coexPencere = '1';
+		const k = oku()[id] || {};
+		if (sayi(k.x) !== null && sayi(k.y) !== null) {
+			p.style.left = k.x + 'px'; p.style.top = k.y + 'px'; p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.margin = '0';
+		}
+		if (sayi(k.w) && sayi(k.h)) { p.style.width = k.w + 'px'; p.style.height = k.h + 'px'; p.classList.add('coex-boyutlu'); }
+		const kaydet = () => {
+			const x = parseFloat(p.style.left), y = parseFloat(p.style.top);
+			if (isFinite(x) && isFinite(y)) yaz(id, { x: Math.round(x), y: Math.round(y) });
+		};
+		p._coexSinirla = () => {
+			if (!p.offsetParent || !isFinite(parseFloat(p.style.left))) return;
+			const r = p.getBoundingClientRect();
+			const x = parseFloat(p.style.left), y = parseFloat(p.style.top);
+			const [nx, ny] = sinirla(x, y, r);
+			if (nx !== x || ny !== y) { p.style.left = nx + 'px'; p.style.top = ny + 'px'; kaydet(); }
+		};
+		baslik.addEventListener('mousedown', (e) => {
+			if (e.button !== 0 || e.target.closest(ETKILESIMLI)) return;
+			const birak = () => { window.removeEventListener('mouseup', birak); p._coexSinirla(); kaydet(); };
+			window.addEventListener('mouseup', birak);
+		});
+		baslik.addEventListener('dblclick', (e) => {
+			if (e.target.closest(ETKILESIMLI)) return;
+			['left', 'top', 'right', 'bottom', 'width', 'height', 'margin'].forEach(s => { p.style[s] = ''; });
+			p.classList.remove('coex-boyutlu');
+			yaz(id, null);
+		});
+		tutamacEkle(p, id);
+	}
+
+	// Panel kose tutamaci: surukleyince genislik/yukseklik verir, birakinca kaydeder.
+	// Bot paneli yeniden cizerse tutamac kaybolabilir -> tara() her saniye tutamacEkle ile yeniden ekler.
+	function tutamacEkle(p, id) {
+		if (p.querySelector(':scope > .coex-tutamac')) return;
+		const t = document.createElement('div');
+		t.className = 'coex-tutamac';
+		t.title = 'Sürükle: boyut · başlığa çift tık: varsayılan';
+		t.addEventListener('mousedown', (e) => {
+			if (e.button !== 0) return;
+			e.preventDefault(); e.stopPropagation();
+			// Bot bazi panelleri right:20px ya da margin:auto ile konumlar -> once sol-ust koseye sabitle
+			p.style.left = p.offsetLeft + 'px'; p.style.top = p.offsetTop + 'px';
+			p.style.right = 'auto'; p.style.bottom = 'auto'; p.style.margin = '0';
+			const r = p.getBoundingClientRect();
+			const sx = e.clientX, sy = e.clientY, w0 = r.width, h0 = r.height;
+			const tasi = (m) => {
+				p.style.width = Math.max(220, Math.round(w0 + m.clientX - sx)) + 'px';
+				p.style.height = Math.max(60, Math.round(h0 + m.clientY - sy)) + 'px';
+				p.classList.add('coex-boyutlu');
+			};
+			const birak = () => {
+				window.removeEventListener('mousemove', tasi);
+				window.removeEventListener('mouseup', birak);
+				const w = parseFloat(p.style.width), h = parseFloat(p.style.height);
+				if (isFinite(w) && isFinite(h)) yaz(id, { w: Math.round(w), h: Math.round(h), x: Math.round(parseFloat(p.style.left)), y: Math.round(parseFloat(p.style.top)) });
+			};
+			window.addEventListener('mousemove', tasi);
+			window.addEventListener('mouseup', birak);
+		});
+		p.appendChild(t);
+	}
+
+	// Kullanici sag alt koseden boyutlandirinca tarayici satir ici width/height yazar; yalniz o zaman kaydedilir
+	// (icerik buyuyup kuculunce satir ici stil degismez -> kaydedilmez).
+	function boyutIzle(el, id) {
+		if (typeof ResizeObserver !== 'function') return;
+		let zaman = null;
+		new ResizeObserver(() => {
+			clearTimeout(zaman);
+			zaman = setTimeout(() => {
+				const w = parseFloat(el.style.width), h = parseFloat(el.style.height);
+				if (isFinite(w) && isFinite(h)) yaz(id, { w: Math.round(w), h: Math.round(h) });
+			}, 300);
+		}).observe(el);
+	}
+
+	function tara() {
+		PENCERELER.forEach(pencereKur);
+		hepsiniSinirla();
+		PANELLER.forEach(id => { panelKur(id); const p = document.getElementById(id); if (p && p.dataset.coexPencere) tutamacEkle(p, id); });
+	}
+	// Bot pencereleri gec kurar ve gerekirse yeniden kurar: hafif yoklama (getElementById x9, saniyede bir).
+	setInterval(tara, 1000);
+	if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', tara); else tara();
+
+	let sinirZaman = null;
+	function hepsiniSinirla() { // function bildirimi: tara() ilk cagrida da erisir
+		PANELLER.concat(PENCERELER).forEach(id => {
+			const el = document.getElementById(id);
+			const hedef = el && (PENCERELER.includes(id) ? el.querySelector(':scope > .assist-modal-content') : el);
+			if (hedef && hedef._coexSinirla) hedef._coexSinirla();
+		});
+	}
+	window.addEventListener('resize', () => { clearTimeout(sinirZaman); sinirZaman = setTimeout(hepsiniSinirla, 200); });
+	// Konsoldan tum kayitlari sil (acik pencereler bir sonraki acilista varsayilana doner)
+	window.coexPencereSifirla = () => { try { localStorage.removeItem(ANAHTAR); localStorage.removeItem('coex_pencere'); } catch (e) { /* yok */ } };
+})();
