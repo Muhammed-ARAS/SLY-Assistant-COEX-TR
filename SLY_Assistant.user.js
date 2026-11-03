@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SLY Assistant (COEX Türkçe Sürüm)
 // @namespace    http://tampermonkey.net/
-// @version      0.7.35
+// @version      0.7.35.1
 // @description  Star Atlas SLY Assistant - Türkçe Dil Desteği, Güncel Gateway RPC ve COEX Hız Optimizasyonları
 // @author       SLY w/ Contributions by niofox, SkyLove512, anthonyra, [AEP] Valkynen, Risingson, Swift42 | COEX Guild (Türkçe & Gateway)
 // @match        https://*.based.staratlas.com/
@@ -9273,6 +9273,11 @@ async function sendAndConfirmTx(txSerialized, lastValidBlockHeight, txHash, flee
 		'tr.assist-transport-row .transport-to-target>div:not(:first-child),tr.assist-transport-row .transport-to-starbase>div:not(:first-child){flex:1 0 auto;white-space:nowrap;}' +
 		// iki grubu ayır: alta geçen kutu bir sonraki grubun parçası gibi görünmesin
 		'tr.assist-transport-row .transport-to-target{padding-bottom:4px;margin-bottom:4px;border-bottom:1px dashed rgba(255,190,77,.3);}' +
+		// Türkçe etiketler daha uzun: ayar sekmeleri 100 -> 140 px, yapılandırma tablosu başlıklarına aralık, açılır menü genişliği
+		'body #settingsModal nav label{width:140px !important;padding:15px 12px !important;box-sizing:border-box;}' +
+		'body #settingsModal .tabbed menu{padding-left:140px !important;}' +
+		'body #fleetTable tbody:nth-child(1) td{padding-right:12px !important;}' +
+		'body .dropdown{min-width:170px !important;}' +
 		// Ayarlar: gizli alanlar ekranda görünmesin (değer aynı kalır, bot okumaya devam eder)
 		GIZLI_ALANLAR.map(id => '#' + id + ':not([data-coex-goster])').join(',') + '{-webkit-text-security:disc;}' +
 		'.coex-goster-btn{margin-left:6px;padding:1px 8px;cursor:pointer;}';
