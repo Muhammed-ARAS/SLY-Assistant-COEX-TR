@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         SLY Assistant (COEX Türkçe Sürüm)
 // @namespace    http://tampermonkey.net/
-// @version      0.7.35.2
+// @version      0.7.35.3
 // @description  Star Atlas SLY Assistant - Türkçe Dil Desteği, Güncel Gateway RPC ve COEX Hız Optimizasyonları
 // @author       SLY w/ Contributions by niofox, SkyLove512, anthonyra, [AEP] Valkynen, Risingson, Swift42 | COEX Guild (Türkçe & Gateway)
 // @match        https://*.based.staratlas.com/
@@ -57,7 +57,7 @@
     const miningXpCategory = new solanaWeb3.PublicKey('MineMBxARiRdMh7s1wdStSK4Ns3YfnLjBfvF5ZCnzuw');
     const craftingXpCategory = new solanaWeb3.PublicKey('CraftndAV62acibnaW7TiwEYwu8MmJZBdyrfyN54nre7');
     const LPCategory = new solanaWeb3.PublicKey('LPkmmDQG8iBDAfKkWN6QadeoiLSvD1p3fGgq8m8QdMu');
-    const addressLookupTableAddresses = [new solanaWeb3.PublicKey('AyC4m8fYEgR9mYcf6zzajevPjF8QhptY9Nae5LX6xgiu'), new solanaWeb3.PublicKey('F4jZvnU9fdi2mGp13TyewdAj96cKGUcwBBSMTsL1nRoC')];
+    const addressLookupTableAddresses = [new solanaWeb3.PublicKey('5NrYTRkLRsSSJGgfX2vNRbSXiEFi9yUHV5n7bs7VM9P2'), new solanaWeb3.PublicKey('BsCN5mSd41m8xHUjxpoYjAW3omyXXHBqdsynb4wkbUiv')];
 
 	//Token addresses
 	const programAddy = 'ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL';
@@ -564,10 +564,60 @@
         sageProgramPK
     );
 
-    async function getALTs() {
+    async function getALTs() { /* COEX-UYUM: alt-null-koruma */
+        addressLookupTables.length = 0;
         for (let lookupTableAddress of addressLookupTableAddresses) {
-            let lookupTableAccount = await solanaReadConnection.getAddressLookupTable(lookupTableAddress);
-            addressLookupTables.push(lookupTableAccount.value);
+            if (!lookupTableAddress) {
+                console.warn('SLYA: empty lookup table address, skipping');
+                if (typeof logError === 'function') { try { await logError('ALT empty address entry skipped'); } catch (e2) {} }
+                continue;
+            }
+            const addrStr = typeof lookupTableAddress.toString === 'function' ? lookupTableAddress.toString() : String(lookupTableAddress);
+            let lookupTableAccount = null;
+            let fetched = false;
+            let lastErr = null;
+            for (let attempt = 0; attempt < 2; attempt++) {
+                try {
+                    const res = await solanaReadConnection.getAddressLookupTable(lookupTableAddress);
+                    // doProxyStuff kurtarılamaz RPC hatasında throw etmez: undefined veya Error (cross-realm dahil) döndürür
+                    if (!res || typeof res !== 'object' || res instanceof Error || Object.prototype.toString.call(res) === '[object Error]' || !('value' in res)) {
+                        lastErr = (res && typeof res === 'object' && 'message' in res) ? res : new Error('RPC returned invalid ALT response (' + typeof res + ')');
+                        if (attempt === 0) {
+                            if (typeof wait === 'function') await wait(1000);
+                            continue;
+                        }
+                        break;
+                    }
+                    lookupTableAccount = res;
+                    fetched = true;
+                    break;
+                } catch (err) {
+                    lastErr = err;
+                    if (attempt === 0) {
+                        if (typeof wait === 'function') await wait(1000);
+                        continue;
+                    }
+                }
+            }
+            if (!fetched) {
+                console.warn('SLYA: lookup table fetch error, skipping:', addrStr, lastErr);
+                if (typeof logError === 'function') { try { await logError('ALT fetch error ' + addrStr + ': ' + (lastErr && lastErr.message ? lastErr.message : lastErr)); } catch (e2) {} }
+                continue;
+            }
+            const val = lookupTableAccount.value;
+            if (val && val.key && typeof val.key.toBytes === 'function' && val.state && Array.isArray(val.state.addresses) && val.state.addresses.every((a) => a && typeof a.equals === 'function')) {
+                addressLookupTables.push(val);
+            } else if (val) {
+                console.warn('SLYA: lookup table malformed state, skipping:', addrStr);
+                if (typeof logError === 'function') { try { await logError('ALT malformed state: ' + addrStr); } catch (e2) {} }
+            } else {
+                console.warn('SLYA: lookup table missing/closed, skipping:', addrStr);
+                if (typeof logError === 'function') { try { await logError('ALT missing/closed: ' + addrStr); } catch (e2) {} }
+            }
+        }
+        if (addressLookupTableAddresses.length > 0 && addressLookupTables.length === 0) {
+            console.error('SLYA: no active lookup tables loaded — transactions may exceed size limit');
+            if (typeof logError === 'function') { try { await logError('WARNING: 0 active ALT loaded'); } catch (e2) {} }
         }
     }
 
